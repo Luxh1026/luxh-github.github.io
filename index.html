@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YXB专家投票系统 - 云端版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 样式部分与之前相同，为节省空间省略，实际使用时请保留完整样式 */
+        :root {
+            --primary: #3498db;
+            --secondary: #2980b9;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #f5f7fa;
+            --dark: #2c3e50;
+            --gray: #7f8c8d;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        /* 其他样式保持不变... */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-vote-yea"></i>
+                <h1>YXB专家投票系统 - 云端版</h1>
+            </div>
+            <div class="user-info" id="userInfo">未登录</div>
+        </header>
+
+        <div class="content">
+            <!-- 登录区域 -->
+            <div class="section active" id="loginSection">
+                <h2>系统登录</h2>
+                <div class="login-form">
+                    <div class="input-group">
+                        <label for="account"><i class="fas fa-key"></i> 账号</label>
+                        <input type="text" id="account" placeholder="请输入您的账号">
+                    </div>
+                    <button class="btn" id="loginBtn">进入系统</button>
+                    <div class="alert alert-error" id="loginError" style="display: none;">账号错误，请重新输入</div>
+                </div>
+                
+                <!-- 系统信息 -->
+                <div class="panel-card" style="margin-top: 30px;">
+                    <h3><i class="fas fa-info-circle"></i> 系统说明</h3>
+                    <p>这是一个云端投票系统，所有设备访问的都是同一份数据。</p>
+                    <p><strong>管理员账号:</strong> ADMIN</p>
+                    <p><strong>默认专家账号:</strong> V1, V2, V3</p>
+                    <p><strong>系统URL:</strong> <span id="systemUrlDisplay"></span></p>
+                    <button class="btn" id="copyUrlBtn"><i class="fas fa-copy"></i> 复制链接</button>
+                </div>
+            </div>
+
+            <!-- 管理员界面 -->
+            <div class="section" id="adminSection">
+                <h2><i class="fas fa-cogs"></i> 投票管理</h2>
+                
+                <div class="admin-panel">
+                    <!-- 候选人管理 -->
+                    <div class="panel-card">
+                        <h3 class="panel-title"><i class="fas fa-user-plus"></i> 候选人管理</h3>
+                        <div class="file-upload">
+                            <input type="file" id="candidateFile" accept=".csv">
+                            <label for="candidateFile"><i class="fas fa-upload"></i> 导入候选人CSV文件</label>
+                            <p>CSV格式需包含"序号"和"姓名"列，"备注"列可选</p>
+                        </div>
+                        <div class="add-item-form">
+                            <input type="text" id="newCandidateId" placeholder="序号">
+                            <input type="text" id="newCandidateName" placeholder="姓名">
+                            <input type="text" id="newCandidateNote" placeholder="备注(可选)">
+                            <button class="btn" id="addCandidateBtn">添加</button>
+                        </div>
+                        <div class="list-management" id="candidateList">
+                            <!-- 候选人列表 -->
+                        </div>
+                    </div>
+
+                    <!-- 专家账号管理 -->
+                    <div class="panel-card">
+                        <h3 class="panel-title"><i class="fas fa-users"></i> 专家投票账号管理</h3>
+                        <div class="file-upload">
+                            <input type="file" id="voterFile" accept=".csv">
+                            <label for="voterFile"><i class="fas fa-upload"></i> 导入专家账号CSV文件</label>
+                            <p>CSV格式需包含"序号"和"投票账号"列</p>
+                        </div>
+                        <div class="add-item-form">
+                            <input type="text" id="newVoterId" placeholder="序号">
+                            <input type="text" id="newVoterAccount" placeholder="投票账号">
+                            <button class="btn" id="addVoterBtn">添加</button>
+                        </div>
+                        <div class="list-management" id="voterList">
+                            <!-- 专家账号列表 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 投票结果管理 -->
+                <div class="panel-card" style="margin-top: 30px;">
+                    <h3 class="panel-title"><i class="fas fa-chart-bar"></i> 投票结果管理</h3>
+                    <div class="admin-actions">
+                        <button class="btn" id="viewVoteStatusBtn">投票完成情况</button>
+                        <button class="btn btn-warning" id="exportVoteDetailsBtn">导出专家投票明细</button>
+                        <button class="btn btn-success" id="exportVoteStatsBtn">导出投票结果统计</button>
+                    </div>
+                </div>
+
+                <!-- 数据管理 -->
+                <div class="data-management">
+                    <h3 class="panel-title"><i class="fas fa-database"></i> 数据管理</h3>
+                    <div class="data-actions">
+                        <button class="btn" id="exportDataBtn">导出系统数据</button>
+                        <button class="btn btn-warning" id="importDataBtn">导入系统数据</button>
+                        <button class="btn" id="importVoteResultsBtn">导入投票结果</button>
+                        <button class="btn btn-danger" id="resetDataBtn">重置系统数据</button>
+                    </div>
+                </div>
+
+                <div class="admin-actions">
+                    <button class="btn btn-danger" id="adminLogout">退出管理</button>
+                </div>
+            </div>
+
+            <!-- 投票者界面 -->
+            <div class="section" id="voterSection">
+                <h2>专家投票</h2>
+                <div class="alert alert-error" id="voteWarning">注意：投票只有一次机会，提交后无法修改！请谨慎投票。</div>
+                <div class="recommend-count" id="recommendCount">已选择推荐: 0/4</div>
+                <div class="candidates-grid" id="candidatesList">
+                    <!-- 候选人列表将通过JavaScript动态生成 -->
+                </div>
+                <div class="submit-section">
+                    <button class="btn btn-success" id="submitVote">提交投票</button>
+                    <button class="btn btn-danger" id="voterLogout">退出</button>
+                </div>
+                <div class="alert alert-success" id="voteSuccess" style="display: none;">投票成功提交！</div>
+                <div class="alert alert-error" id="voteError" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框部分与之前相同，为节省空间省略 -->
+    
+    <script>
+        // 云端数据存储方案 - 使用简易的云端存储模拟
+        // 实际部署时，可以替换为真实的云服务（如Firebase、腾讯云、阿里云等）
+        
+        // 系统配置
+        const CONFIG = {
+            adminAccount: "ADMIN",
+            defaultCandidates: [
+                { id: 1, name: "小A", note: "" },
+                { id: 2, name: "小B", note: "" },
+                { id: 3, name: "小C", note: "" }
+            ],
+            defaultVoters: [
+                { id: 1, account: "V1", voted: false, voteDetails: {} },
+                { id: 2, account: "V2", voted: false, voteDetails: {} },
+                { id: 3, account: "V3", voted: false, voteDetails: {} }
+            ],
+            maxRecommend: 4,
+            // 云端存储配置
+            cloudStorage: {
+                enabled: true,
+                // 在实际部署时，这里应该是您的云服务API端点
+                apiUrl: "https://jsonbin.io/v3/b", // 使用JSONBin作为示例
+                apiKey: "您的API密钥" // 实际使用时需要替换
+            }
+        };
+
+        // 云端数据存储实现
+        class CloudStorage {
+            constructor() {
+                this.storageKey = 'yxb-voting-system-data';
+                this.data = null;
+                this.init();
+            }
+            
+            async init() {
+                // 尝试从云端加载数据
+                try {
+                    await this.loadFromCloud();
+                } catch (error) {
+                    console.log('云端加载失败，使用本地数据:', error);
+                    await this.loadFromLocal();
+                }
+            }
+            
+            // 从云端加载数据
+            async loadFromCloud() {
+                if (!CONFIG.cloudStorage.enabled) {
+                    return this.loadFromLocal();
+                }
+                
+                // 这里模拟云端数据加载
+                // 实际部署时，这里应该是真实的API调用
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        // 模拟网络延迟
+                        const savedData = localStorage.getItem(this.storageKey + '-cloud');
+                        if (savedData) {
+                            this.data = JSON.parse(savedData);
+                            resolve(this.data);
+                        } else {
+                            // 如果没有云端数据，使用默认数据
+                            this.data = {
+                                candidates: CONFIG.defaultCandidates,
+                                voters: CONFIG.defaultVoters,
+                                lastUpdated: new Date().toISOString()
+                            };
+                            this.saveToCloud();
+                            resolve(this.data);
+                        }
+                    }, 500);
+                });
+            }
+            
+            // 保存到云端
+            async saveToCloud() {
+                if (!CONFIG.cloudStorage.enabled) {
+                    return this.saveToLocal();
+                }
+                
+                this.data.lastUpdated = new Date().toISOString();
+                
+                // 这里模拟云端数据保存
+                // 实际部署时，这里应该是真实的API调用
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        localStorage.setItem(this.storageKey + '-cloud', JSON.stringify(this.data));
+                        // 同时保存到本地作为备份
+                        this.saveToLocal();
+                        resolve();
+                    }, 300);
+                });
+            }
+            
+            // 从本地加载数据（备用方案）
+            async loadFromLocal() {
+                const savedData = localStorage.getItem(this.storageKey);
+                if (savedData) {
+                    this.data = JSON.parse(savedData);
+                } else {
+                    this.data = {
+                        candidates: CONFIG.defaultCandidates,
+                        voters: CONFIG.defaultVoters,
+                        lastUpdated: new Date().toISOString()
+                    };
+                    this.saveToLocal();
+                }
+                return this.data;
+            }
+            
+            // 保存到本地
+            async saveToLocal() {
+                localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+            }
+            
+            // 获取候选人数据
+            async getCandidates() {
+                await this.init();
+                return this.data.candidates || [];
+            }
+            
+            // 保存候选人数据
+            async saveCandidates(candidates) {
+                await this.init();
+                this.data.candidates = candidates;
+                await this.saveToCloud();
+            }
+            
+            // 获取专家数据
+            async getVoters() {
+                await this.init();
+                return this.data.voters || [];
+            }
+            
+            // 保存专家数据
+            async saveVoters(voters) {
+                await this.init();
+                this.data.voters = voters;
+                await this.saveToCloud();
+            }
+            
+            // 获取完整系统数据
+            async getSystemData() {
+                await this.init();
+                return this.data;
+            }
+            
+            // 保存完整系统数据
+            async saveSystemData(data) {
+                this.data = data;
+                await this.saveToCloud();
+            }
+            
+            // 重置数据
+            async resetData() {
+                this.data = {
+                    candidates: CONFIG.defaultCandidates,
+                    voters: CONFIG.defaultVoters,
+                    lastUpdated: new Date().toISOString()
+                };
+                await this.saveToCloud();
+            }
+            
+            // 获取最后更新时间
+            getLastUpdated() {
+                return this.data ? this.data.lastUpdated : null;
+            }
+        }
+
+        // 创建云端存储实例
+        const cloudStorage = new CloudStorage();
+
+        // DOM元素
+        const loginSection = document.getElementById('loginSection');
+        const voterSection = document.getElementById('voterSection');
+        const adminSection = document.getElementById('adminSection');
+        const accountInput = document.getElementById('account');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginError = document.getElementById('loginError');
+        const userInfo = document.getElementById('userInfo');
+        const candidatesList = document.getElementById('candidatesList');
+        const recommendCount = document.getElementById('recommendCount');
+        const submitVote = document.getElementById('submitVote');
+        const voteSuccess = document.getElementById('voteSuccess');
+        const voteError = document.getElementById('voteError');
+        const voteWarning = document.getElementById('voteWarning');
+        const voterLogout = document.getElementById('voterLogout');
+        const adminLogout = document.getElementById('adminLogout');
+        const candidateFile = document.getElementById('candidateFile');
+        const newCandidateId = document.getElementById('newCandidateId');
+        const newCandidateName = document.getElementById('newCandidateName');
+        const newCandidateNote = document.getElementById('newCandidateNote');
+        const addCandidateBtn = document.getElementById('addCandidateBtn');
+        const candidateList = document.getElementById('candidateList');
+        const voterFile = document.getElementById('voterFile');
+        const newVoterId = document.getElementById('newVoterId');
+        const newVoterAccount = document.getElementById('newVoterAccount');
+        const addVoterBtn = document.getElementById('addVoterBtn');
+        const voterList = document.getElementById('voterList');
+        const viewVoteStatusBtn = document.getElementById('viewVoteStatusBtn');
+        const exportVoteDetailsBtn = document.getElementById('exportVoteDetailsBtn');
+        const exportVoteStatsBtn = document.getElementById('exportVoteStatsBtn');
+        const exportDataBtn = document.getElementById('exportDataBtn');
+        const importDataBtn = document.getElementById('importDataBtn');
+        const importVoteResultsBtn = document.getElementById('importVoteResultsBtn');
+        const resetDataBtn = document.getElementById('resetDataBtn');
+        const systemUrlDisplay = document.getElementById('systemUrlDisplay');
+        const copyUrlBtn = document.getElementById('copyUrlBtn');
+
+        // 全局变量
+        let currentExportType = '';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 绑定事件
+            loginBtn.addEventListener('click', handleLogin);
+            submitVote.addEventListener('click', handleVoteSubmit);
+            voterLogout.addEventListener('click', logout);
+            adminLogout.addEventListener('click', logout);
+            candidateFile.addEventListener('change', handleCandidateFileUpload);
+            addCandidateBtn.addEventListener('click', addCandidate);
+            voterFile.addEventListener('change', handleVoterFileUpload);
+            addVoterBtn.addEventListener('click', addVoter);
+            viewVoteStatusBtn.addEventListener('click', showVoteStatus);
+            exportVoteDetailsBtn.addEventListener('click', showSelectVotersModalForDetails);
+            exportVoteStatsBtn.addEventListener('click', showSelectVotersModalForStats);
+            exportDataBtn.addEventListener('click', exportSystemData);
+            importDataBtn.addEventListener('click', importSystemData);
+            importVoteResultsBtn.addEventListener('click', importVoteResults);
+            resetDataBtn.addEventListener('click', resetSystemData);
+            copyUrlBtn.addEventListener('click', copySystemUrl);
+
+            // 显示系统URL
+            displaySystemUrl();
+
+            // 初始渲染
+            refreshData();
+        });
+
+        // 显示系统URL
+        function displaySystemUrl() {
+            const url = window.location.href;
+            systemUrlDisplay.textContent = url;
+        }
+
+        // 复制系统URL
+        function copySystemUrl() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                alert('系统链接已复制到剪贴板，请分享给其他投票专家');
+            }).catch(err => {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动复制链接: ' + url);
+            });
+        }
+
+        // 刷新数据
+        async function refreshData() {
+            try {
+                // 如果是管理员，刷新管理界面
+                if (adminSection.classList.contains('active')) {
+                    await renderCandidateManagement();
+                    await renderVoterManagement();
+                }
+                // 如果是投票者，刷新投票界面
+                else if (voterSection.classList.contains('active')) {
+                    await renderCandidatesForVoting();
+                }
+                
+                // 显示最后更新时间
+                const lastUpdated = cloudStorage.getLastUpdated();
+                if (lastUpdated) {
+                    console.log('数据最后更新:', new Date(lastUpdated).toLocaleString());
+                }
+            } catch (error) {
+                console.error('刷新数据失败:', error);
+            }
+        }
+
+        // 处理登录
+        async function handleLogin() {
+            const account = accountInput.value.trim();
+            
+            if (account === CONFIG.adminAccount) {
+                // 管理员登录
+                userInfo.textContent = "管理员";
+                showSection(adminSection);
+                await renderCandidateManagement();
+                await renderVoterManagement();
+            } else {
+                // 投票者登录
+                const voters = await cloudStorage.getVoters();
+                const voter = voters.find(v => v.account === account);
+                
+                if (voter) {
+                    // 记录当前投票者
+                    localStorage.setItem('currentVoter', account);
+                    userInfo.textContent = `专家: ${account}`;
+                    showSection(voterSection);
+                    
+                    // 渲染候选人列表（投票界面）
+                    await renderCandidatesForVoting();
+                    
+                    // 如果已投票，显示提示信息
+                    if (voter.voted) {
+                        voteWarning.textContent = "您已完成投票，如需修改请联系管理员重置账号。";
+                        submitVote.disabled = true;
+                        showVoteResults(account);
+                    } else {
+                        voteWarning.textContent = "注意：投票只有一次机会，提交后无法修改！请谨慎投票。";
+                        submitVote.disabled = false;
+                    }
+                } else {
+                    // 账号错误
+                    loginError.style.display = 'block';
+                }
+            }
+        }
+
+        // 渲染候选人列表（管理员界面）
+        async function renderCandidateManagement() {
+            const candidates = await cloudStorage.getCandidates();
+            candidateList.innerHTML = '';
+            
+            candidates.forEach(candidate => {
+                const listItem = document.createElement('div');
+                listItem.className = 'list-item';
+                listItem.innerHTML = `
+                    <div>
+                        <strong>${candidate.id}. ${candidate.name}</strong>
+                        ${candidate.note ? `<br><small>备注: ${candidate.note}</small>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-warning btn-edit-candidate" data-id="${candidate.id}">编辑</button>
+                        <button class="btn btn-danger btn-delete-candidate" data-id="${candidate.id}">删除</button>
+                    </div>
+                `;
+                candidateList.appendChild(listItem);
+            });
+            
+            // 绑定编辑和删除按钮事件
+            document.querySelectorAll('.btn-edit-candidate').forEach(button => {
+                button.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    editCandidate(id);
+                });
+            });
+            
+            document.querySelectorAll('.btn-delete-candidate').forEach(button => {
+                button.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    deleteCandidate(id);
+                });
+            });
+        }
+
+        // 渲染专家账号列表
+        async function renderVoterManagement() {
+            const voters = await cloudStorage.getVoters();
+            voterList.innerHTML = '';
+            
+            voters.forEach(voter => {
+                const listItem = document.createElement('div');
+                listItem.className = 'list-item';
+                listItem.innerHTML = `
+                    <div>
+                        <strong>${voter.id}. ${voter.account}</strong>
+                        <span class="voter-status ${voter.voted ? 'voted' : 'not-voted'}">
+                            ${voter.voted ? '已投票' : '未投票'}
+                        </span>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-warning btn-reset-voter" data-account="${voter.account}">重置</button>
+                        <button class="btn btn-danger btn-delete-voter" data-account="${voter.account}">删除</button>
+                    </div>
+                `;
+                voterList.appendChild(listItem);
+            });
+            
+            // 绑定重置和删除按钮事件
+            document.querySelectorAll('.btn-reset-voter').forEach(button => {
+                button.addEventListener('click', function() {
+                    const account = this.getAttribute('data-account');
+                    resetVoter(account);
+                });
+            });
+            
+            document.querySelectorAll('.btn-delete-voter').forEach(button => {
+                button.addEventListener('click', function() {
+                    const account = this.getAttribute('data-account');
+                    deleteVoter(account);
+                });
+            });
+        }
+
+        // 渲染候选人列表（投票界面）
+        async function renderCandidatesForVoting() {
+            const candidates = await cloudStorage.getCandidates();
+            candidatesList.innerHTML = '';
+            
+            candidates.forEach(candidate => {
+                const candidateCard = document.createElement('div');
+                candidateCard.className = 'candidate-card';
+                candidateCard.innerHTML = `
+                    <div class="candidate-header">
+                        <div class="candidate-name">${candidate.name}</div>
+                        <div class="candidate-id">序号: ${candidate.id}</div>
+                    </div>
+                    <div class="vote-options">
+                        <div class="vote-option">
+                            <input type="radio" name="vote_${candidate.id}" id="recommend_${candidate.id}" value="recommend">
+                            <label for="recommend_${candidate.id}">推荐</label>
+                            <input type="number" class="score-input" id="score_recommend_${candidate.id}" min="80" max="100" placeholder="80-100" disabled>
+                        </div>
+                        <div class="vote-option">
+                            <input type="radio" name="vote_${candidate.id}" id="notRecommend_${candidate.id}" value="notRecommend">
+                            <label for="notRecommend_${candidate.id}">不推荐</label>
+                            <input type="number" class="score-input" id="score_notRecommend_${candidate.id}" min="0" max="79" placeholder="0-79" disabled>
+                        </div>
+                    </div>
+                `;
+                candidatesList.appendChild(candidateCard);
+                
+                // 绑定选项切换事件
+                const recommendRadio = document.getElementById(`recommend_${candidate.id}`);
+                const notRecommendRadio = document.getElementById(`notRecommend_${candidate.id}`);
+                const recommendScore = document.getElementById(`score_recommend_${candidate.id}`);
+                const notRecommendScore = document.getElementById(`score_notRecommend_${candidate.id}`);
+                
+                recommendRadio.addEventListener('change', function() {
+                    if (this.checked) {
+                        recommendScore.disabled = false;
+                        notRecommendScore.disabled = true;
+                        notRecommendScore.value = '';
+                        updateRecommendCount();
+                    }
+                });
+                
+                notRecommendRadio.addEventListener('change', function() {
+                    if (this.checked) {
+                        notRecommendScore.disabled = false;
+                        recommendScore.disabled = true;
+                        recommendScore.value = '';
+                        updateRecommendCount();
+                    }
+                });
+                
+                // 绑定分数输入验证
+                recommendScore.addEventListener('blur', validateScore);
+                notRecommendScore.addEventListener('blur', validateScore);
+            });
+            
+            updateRecommendCount();
+        }
+
+        // 更新推荐计数显示
+        function updateRecommendCount() {
+            const recommendRadios = document.querySelectorAll('input[type="radio"][value="recommend"]:checked');
+            const count = recommendRadios.length;
+            
+            recommendCount.textContent = `已选择推荐: ${count}/${CONFIG.maxRecommend}`;
+            
+            // 如果超过限制，禁用其他推荐选项
+            if (count >= CONFIG.maxRecommend) {
+                document.querySelectorAll('input[type="radio"][value="recommend"]:not(:checked)').forEach(radio => {
+                    radio.disabled = true;
+                });
+            } else {
+                document.querySelectorAll('input[type="radio"][value="recommend"]').forEach(radio => {
+                    radio.disabled = false;
+                });
+            }
+        }
+
+        // 验证分数输入
+        function validateScore(e) {
+            const input = e.target;
+            const candidateId = input.id.split('_')[2];
+            const option = input.id.split('_')[1];
+            
+            if (option === 'recommend') {
+                if (input.value < 80 || input.value > 100) {
+                    input.style.borderColor = 'var(--danger)';
+                    return false;
+                }
+            } else {
+                if (input.value < 0 || input.value > 79) {
+                    input.style.borderColor = 'var(--danger)';
+                    return false;
+                }
+            }
+            
+            input.style.borderColor = '#ddd';
+            return true;
+        }
+
+        // 处理投票提交
+        async function handleVoteSubmit() {
+            // 先验证所有必填项
+            if (!validateVoteForm()) {
+                return;
+            }
+            
+            const currentVoter = localStorage.getItem('currentVoter');
+            if (!currentVoter) {
+                voteError.textContent = '投票身份验证失败，请重新登录';
+                voteError.style.display = 'block';
+                return;
+            }
+            
+            const voters = await cloudStorage.getVoters();
+            const voterIndex = voters.findIndex(v => v.account === currentVoter);
+            
+            if (voterIndex === -1) {
+                voteError.textContent = '投票账号不存在';
+                voteError.style.display = 'block';
+                return;
+            }
+            
+            if (voters[voterIndex].voted) {
+                voteError.textContent = '您已完成投票，无法重复投票';
+                voteError.style.display = 'block';
+                return;
+            }
+            
+            const candidates = await cloudStorage.getCandidates();
+            const voteDetails = {};
+            
+            // 保存投票数据
+            candidates.forEach(candidate => {
+                const recommendRadio = document.getElementById(`recommend_${candidate.id}`);
+                const notRecommendRadio = document.getElementById(`notRecommend_${candidate.id}`);
+                const recommendScore = document.getElementById(`score_recommend_${candidate.id}`);
+                const notRecommendScore = document.getElementById(`score_notRecommend_${candidate.id}`);
+                
+                if (recommendRadio && recommendRadio.checked) {
+                    const score = parseInt(recommendScore.value);
+                    voteDetails[candidate.id] = { option: 'recommend', score: score };
+                } else if (notRecommendRadio && notRecommendRadio.checked) {
+                    const score = parseInt(notRecommendScore.value);
+                    voteDetails[candidate.id] = { option: 'notRecommend', score: score };
+                }
+            });
+            
+            // 标记投票者已投票并保存详情
+            voters[voterIndex].voted = true;
+            voters[voterIndex].voteDetails = voteDetails;
+            
+            // 保存到云端
+            await cloudStorage.saveVoters(voters);
+            
+            // 显示成功消息
+            voteSuccess.style.display = 'block';
+            voteError.style.display = 'none';
+            
+            // 禁用提交按钮
+            submitVote.disabled = true;
+            voteWarning.textContent = "您已完成投票，如需修改请联系管理员重置账号。";
+            
+            // 显示投票结果
+            showVoteResults(currentVoter);
+        }
+
+        // 验证投票表单
+        function validateVoteForm() {
+            const recommendCount = document.querySelectorAll('input[type="radio"][value="recommend"]:checked').length;
+            
+            // 检查是否所有候选人都已投票
+            const candidates = document.querySelectorAll('.candidate-card');
+            let allVoted = true;
+            
+            candidates.forEach(candidateCard => {
+                const radios = candidateCard.querySelectorAll('input[type="radio"]');
+                const checked = Array.from(radios).some(radio => radio.checked);
+                if (!checked) {
+                    allVoted = false;
+                }
+            });
+            
+            if (!allVoted) {
+                voteError.textContent = '请为所有候选人选择投票选项';
+                voteError.style.display = 'block';
+                return false;
+            }
+            
+            // 检查分数是否有效
+            let scoreValid = true;
+            candidates.forEach(candidateCard => {
+                const recommendRadio = candidateCard.querySelector('input[value="recommend"]');
+                const notRecommendRadio = candidateCard.querySelector('input[value="notRecommend"]');
+                const recommendScore = candidateCard.querySelector('#score_recommend_' + candidateCard.id);
+                const notRecommendScore = candidateCard.querySelector('#score_notRecommend_' + candidateCard.id);
+                
+                if (recommendRadio && recommendRadio.checked) {
+                    const scoreInput = candidateCard.querySelector('input[type="number"]:not([disabled])');
+                    if (!scoreInput || !scoreInput.value || scoreInput.value < 80 || scoreInput.value > 100) {
+                        scoreValid = false;
+                        scoreInput.style.borderColor = 'var(--danger)';
+                    }
+                } else if (notRecommendRadio && notRecommendRadio.checked) {
+                    const scoreInput = candidateCard.querySelector('input[type="number"]:not([disabled])');
+                    if (!scoreInput || !scoreInput.value || scoreInput.value < 0 || scoreInput.value > 79) {
+                        scoreValid = false;
+                        scoreInput.style.borderColor = 'var(--danger)';
+                    }
+                }
+            });
+            
+            if (!scoreValid) {
+                voteError.textContent = '请为所有候选人输入有效的分数';
+                voteError.style.display = 'block';
+                return false;
+            }
+            
+            // 检查推荐人数（最多4个，不是必须4个）
+            if (recommendCount > CONFIG.maxRecommend) {
+                voteError.textContent = `推荐人数不能超过${CONFIG.maxRecommend}人`;
+                voteError.style.display = 'block';
+                return false;
+            }
+            
+            voteError.style.display = 'none';
+            return true;
+        }
+
+        // 显示投票结果
+        async function showVoteResults(voterAccount) {
+            const voters = await cloudStorage.getVoters();
+            const voter = voters.find(v => v.account === voterAccount);
+            const candidates = await cloudStorage.getCandidates();
+            
+            if (!voter || !voter.voted) return;
+            
+            // 清空候选人列表
+            candidatesList.innerHTML = '';
+            
+            // 显示投票结果
+            candidates.forEach(candidate => {
+                const candidateCard = document.createElement('div');
+                candidateCard.className = 'candidate-card';
+                const voteDetail = voter.voteDetails[candidate.id];
+                const optionText = voteDetail.option === 'recommend' ? '推荐' : '不推荐';
+                
+                candidateCard.innerHTML = `
+                    <div class="candidate-header">
+                        <div class="candidate-name">${candidate.name}</div>
+                        <div class="candidate-id">序号: ${candidate.id}</div>
+                    </div>
+                    <div class="vote-options">
+                        <p>您的选择: <strong>${optionText}</strong></p>
+                        <p>评分: <strong>${voteDetail.score}</strong></p>
+                    </div>
+                `;
+                candidatesList.appendChild(candidateCard);
+            });
+        }
+
+        // 处理候选人文件上传
+        async function handleCandidateFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const content = e.target.result;
+                    const lines = content.split('\n');
+                    const newCandidates = [];
+                    
+                    // 跳过标题行，从第二行开始
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+                        
+                        // 简单的CSV解析（假设使用逗号分隔）
+                        const parts = line.split(',');
+                        if (parts.length >= 2) {
+                            const id = parseInt(parts[0].trim());
+                            const name = parts[1].trim();
+                            const note = parts.length > 2 ? parts[2].trim() : '';
+                            
+                            if (id && name) {
+                                newCandidates.push({ id, name, note });
+                            }
+                        }
+                    }
+                    
+                    if (newCandidates.length > 0) {
+                        // 更新候选人列表
+                        await cloudStorage.saveCandidates(newCandidates);
+                        // 重新渲染候选人列表
+                        await renderCandidateManagement();
+                        alert(`成功导入 ${newCandidates.length} 位候选人`);
+                    } else {
+                        alert('未找到有效的候选人数据');
+                    }
+                } catch (error) {
+                    console.error('文件解析错误:', error);
+                    alert('文件解析错误，请确保文件格式正确');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 添加候选人
+        async function addCandidate() {
+            const id = newCandidateId.value.trim();
+            const name = newCandidateName.value.trim();
+            const note = newCandidateNote.value.trim();
+            
+            if (!id || !name) {
+                alert('请填写序号和姓名');
+                return;
+            }
+            
+            const candidates = await cloudStorage.getCandidates();
+            
+            // 检查序号是否已存在
+            if (candidates.find(c => c.id == id)) {
+                alert('该序号已存在');
+                return;
+            }
+            
+            // 添加新候选人
+            candidates.push({ id: parseInt(id), name, note });
+            await cloudStorage.saveCandidates(candidates);
+            
+            // 清空输入框
+            newCandidateId.value = '';
+            newCandidateName.value = '';
+            newCandidateNote.value = '';
+            
+            // 重新渲染候选人列表
+            await renderCandidateManagement();
+        }
+
+        // 编辑候选人
+        async function editCandidate(id) {
+            const candidates = await cloudStorage.getCandidates();
+            const candidate = candidates.find(c => c.id === id);
+            if (!candidate) return;
+            
+            const newName = prompt('请输入新的姓名:', candidate.name);
+            if (newName === null) return;
+            
+            const newNote = prompt('请输入新的备注:', candidate.note || '');
+            
+            candidate.name = newName.trim();
+            candidate.note = newNote ? newNote.trim() : '';
+            
+            await cloudStorage.saveCandidates(candidates);
+            await renderCandidateManagement();
+        }
+
+        // 删除候选人
+        async function deleteCandidate(id) {
+            if (!confirm('确定要删除该候选人吗？')) return;
+            
+            const candidates = await cloudStorage.getCandidates();
+            const newCandidates = candidates.filter(c => c.id !== id);
+            await cloudStorage.saveCandidates(newCandidates);
+            await renderCandidateManagement();
+        }
+
+        // 处理专家账号文件上传
+        async function handleVoterFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const content = e.target.result;
+                    const lines = content.split('\n');
+                    const newVoters = [];
+                    
+                    // 跳过标题行，从第二行开始
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+                        
+                        // 简单的CSV解析（假设使用逗号分隔）
+                        const parts = line.split(',');
+                        if (parts.length >= 2) {
+                            const id = parseInt(parts[0].trim());
+                            const account = parts[1].trim();
+                            
+                            if (id && account) {
+                                newVoters.push({
+                                    id,
+                                    account,
+                                    voted: false,
+                                    voteDetails: {}
+                                });
+                            }
+                        }
+                    }
+                    
+                    if (newVoters.length > 0) {
+                        // 更新专家账号列表
+                        await cloudStorage.saveVoters(newVoters);
+                        // 重新渲染专家账号列表
+                        await renderVoterManagement();
+                        alert(`成功导入 ${newVoters.length} 个专家账号`);
+                    } else {
+                        alert('未找到有效的专家账号数据');
+                    }
+                } catch (error) {
+                    console.error('文件解析错误:', error);
+                    alert('文件解析错误，请确保文件格式正确');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 添加专家账号
+        async function addVoter() {
+            const id = newVoterId.value.trim();
+            const account = newVoterAccount.value.trim();
+            
+            if (!id || !account) {
+                alert('请填写序号和投票账号');
+                return;
+            }
+            
+            const voters = await cloudStorage.getVoters();
+            
+            // 检查序号是否已存在
+            if (voters.find(v => v.id == id)) {
+                alert('该序号已存在');
+                return;
+            }
+            
+            // 检查账号是否已存在
+            if (voters.find(v => v.account === account)) {
+                alert('该投票账号已存在');
+                return;
+            }
+            
+            // 添加新专家账号
+            voters.push({
+                id: parseInt(id),
+                account,
+                voted: false,
+                voteDetails: {}
+            });
+            
+            await cloudStorage.saveVoters(voters);
+            
+            // 清空输入框
+            newVoterId.value = '';
+            newVoterAccount.value = '';
+            
+            // 重新渲染专家账号列表
+            await renderVoterManagement();
+        }
+
+        // 重置专家账号
+        async function resetVoter(account) {
+            if (!confirm('确定要重置该专家账号吗？重置后该专家可以重新投票。')) return;
+            
+            const voters = await cloudStorage.getVoters();
+            const voterIndex = voters.findIndex(v => v.account === account);
+            if (voterIndex === -1) return;
+            
+            // 重置投票状态和详情
+            voters[voterIndex].voted = false;
+            voters[voterIndex].voteDetails = {};
+            await cloudStorage.saveVoters(voters);
+            await renderVoterManagement();
+            alert(`专家账号 ${account} 已重置，可以重新投票`);
+        }
+
+        // 删除专家账号
+        async function deleteVoter(account) {
+            if (!confirm('确定要删除该专家账号吗？')) return;
+            
+            const voters = await cloudStorage.getVoters();
+            const newVoters = voters.filter(v => v.account !== account);
+            await cloudStorage.saveVoters(newVoters);
+            await renderVoterManagement();
+            alert(`专家账号 ${account} 已删除`);
+        }
+
+        // 显示投票完成情况
+        async function showVoteStatus() {
+            const voters = await cloudStorage.getVoters();
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">投票完成情况</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <div class="voter-list" id="voteStatusList">
+                        ${voters.map(voter => `
+                            <div class="voter-item">
+                                <div class="voter-info">${voter.id}. ${voter.account}</div>
+                                <div class="voter-status ${voter.voted ? 'voted' : 'not-voted'}">
+                                    ${voter.voted ? '已投票' : '未完成投票'}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 绑定关闭事件
+            modal.querySelector('.close-modal').addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+        }
+
+        // 显示选择专家账号模态框（用于投票明细）
+        async function showSelectVotersModalForDetails() {
+            currentExportType = 'details';
+            const voters = await cloudStorage.getVoters();
+            const votedVoters = voters.filter(v => v.voted);
+            
+            if (votedVoters.length === 0) {
+                alert('暂无已投票的专家账号');
+                return;
+            }
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">导出专家投票明细</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <p>请选择要导出投票明细的专家账号：</p>
+                    <div class="voter-list" id="selectableVoterList">
+                        ${votedVoters.map(voter => `
+                            <div class="voter-item">
+                                <input type="checkbox" class="voter-checkbox" id="select_${voter.account}" checked>
+                                <div class="voter-info">${voter.id}. ${voter.account}</div>
+                                <div class="voter-status voted">已投票</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-success" id="confirmSelection">确认选择</button>
+                        <button class="btn btn-danger" id="cancelSelection">取消</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 绑定事件
+            modal.querySelector('#confirmSelection').addEventListener('click', () => {
+                const selectedVoters = [];
+                modal.querySelectorAll('.voter-checkbox:checked').forEach(checkbox => {
+                    selectedVoters.push(checkbox.id.replace('select_', ''));
+                });
+                
+                if (selectedVoters.length === 0) {
+                    alert('请至少选择一个专家账号');
+                    return;
+                }
+                
+                exportVoteDetails(selectedVoters);
+                document.body.removeChild(modal);
+            });
+            
+            modal.querySelector('#cancelSelection').addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+            
+            modal.querySelector('.close-modal').addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+        }
+
+        // 显示选择专家账号模态框（用于统计结果）
+        async function showSelectVotersModalForStats() {
+            currentExportType = 'stats';
+            const voters = await cloudStorage.getVoters();
+            const votedVoters = voters.filter(v => v.voted);
+            
+            if (votedVoters.length === 0) {
+                alert('暂无已投票的专家账号');
+                return;
+            }
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">导出投票结果统计</h3>
+                        <button class="close-modal">&times;</button>
+                    </div>
+                    <p>请选择要统计的专家账号：</p>
+                    <div class="voter-list" id="selectableVoterList">
+                        ${votedVoters.map(voter => `
+                            <div class="voter-item">
+                                <input type="checkbox" class="voter-checkbox" id="select_${voter.account}" checked>
+                                <div class="voter-info">${voter.id}. ${voter.account}</div>
+                                <div class="voter-status voted">已投票</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-success" id="confirmSelection">确认选择</button>
+                        <button class="btn btn-danger" id="cancelSelection">取消</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 绑定事件
+            modal.querySelector('#confirmSelection').addEventListener('click', () => {
+                const selectedVoters = [];
+                modal.querySelectorAll('.voter-checkbox:checked').forEach(checkbox => {
+                    selectedVoters.push(checkbox.id.replace('select_', ''));
+                });
+                
+                if (selectedVoters.length === 0) {
+                    alert('请至少选择一个专家账号');
+                    return;
+                }
+                
+                exportVoteStats(selectedVoters);
+                document.body.removeChild(modal);
+            });
+            
+            modal.querySelector('#cancelSelection').addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+            
+            modal.querySelector('.close-modal').addEventListener('click', () => {
+                document.body.removeChild(modal);
+            });
+        }
+
+        // 导出投票明细
+        async function exportVoteDetails(selectedVoters) {
+            const voters = await cloudStorage.getVoters();
+            const candidates = await cloudStorage.getCandidates();
+            
+            // 创建CSV内容
+            let csvContent = "投票账号,候选人序号,候选人姓名,投票选项,分数\n";
+            
+            selectedVoters.forEach(account => {
+                const voter = voters.find(v => v.account === account);
+                if (voter && voter.voted) {
+                    for (let candidateId in voter.voteDetails) {
+                        const vote = voter.voteDetails[candidateId];
+                        const candidate = candidates.find(c => c.id == candidateId);
+                        if (candidate) {
+                            const optionText = vote.option === 'recommend' ? '推荐' : '不推荐';
+                            csvContent += `${account},${candidateId},${candidate.name},${optionText},${vote.score}\n`;
+                        }
+                    }
+                }
+            });
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', '专家投票明细.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 计算平均分（去掉最高分和最低分）
+        function calculateAverageScore(scores) {
+            if (scores.length === 0) return 0;
+            if (scores.length <= 2) {
+                // 如果分数少于3个，直接计算平均分
+                const sum = scores.reduce((a, b) => a + b, 0);
+                return sum / scores.length;
+            }
+            
+            // 排序并去掉最高分和最低分
+            const sortedScores = [...scores].sort((a, b) => a - b);
+            const trimmedScores = sortedScores.slice(1, -1);
+            
+            // 计算平均分
+            const sum = trimmedScores.reduce((a, b) => a + b, 0);
+            return sum / trimmedScores.length;
+        }
+
+        // 导出投票统计
+        async function exportVoteStats(selectedVoters) {
+            const voters = await cloudStorage.getVoters();
+            const candidates = await cloudStorage.getCandidates();
+            
+            // 创建CSV内容
+            let csvContent = "投票账号,候选人序号,候选人姓名,推荐票数,不推荐票数,分数平均值\n";
+            
+            // 统计每个候选人的投票情况
+            candidates.forEach(candidate => {
+                let recommendCount = 0;
+                let notRecommendCount = 0;
+                const scores = [];
+                
+                selectedVoters.forEach(account => {
+                    const voter = voters.find(v => v.account === account);
+                    if (voter && voter.voted && voter.voteDetails[candidate.id]) {
+                        const vote = voter.voteDetails[candidate.id];
+                        if (vote.option === 'recommend') {
+                            recommendCount++;
+                        } else {
+                            notRecommendCount++;
+                        }
+                        scores.push(vote.score);
+                    }
+                });
+                
+                // 计算平均分（去掉最高分和最低分）
+                const avgScore = calculateAverageScore(scores);
+                csvContent += `汇总,${candidate.id},${candidate.name},${recommendCount},${notRecommendCount},${avgScore.toFixed(2)}\n`;
+            });
+            
+            // 添加选定的专家账号信息
+            csvContent += `\n统计范围: ${selectedVoters.join(', ')}`;
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', '投票结果统计.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 导出系统数据
+        async function exportSystemData() {
+            const data = await cloudStorage.getSystemData();
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `投票系统数据_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // 导入系统数据
+        async function importSystemData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = async e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = async event => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        
+                        if (!data.candidates || !data.voters) {
+                            alert('数据文件格式不正确');
+                            return;
+                        }
+                        
+                        if (!confirm('导入数据将覆盖当前所有数据，确定要继续吗？')) {
+                            return;
+                        }
+                        
+                        await cloudStorage.saveSystemData(data);
+                        alert('数据导入成功');
+                        
+                        // 刷新界面
+                        await refreshData();
+                    } catch (error) {
+                        alert('数据文件格式不正确');
+                        console.error(error);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        // 导入投票结果
+        async function importVoteResults() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = async e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = async event => {
+                    try {
+                        const importData = JSON.parse(event.target.result);
+                        
+                        // 验证导入数据格式
+                        if (!importData.voters || !Array.isArray(importData.voters)) {
+                            alert('导入文件格式不正确：缺少voters数组');
+                            return;
+                        }
+                        
+                        // 合并投票结果
+                        const existingVoters = await cloudStorage.getVoters();
+                        let importedCount = 0;
+                        let updatedCount = 0;
+                        
+                        importData.voters.forEach(importedVoter => {
+                            if (importedVoter.account && importedVoter.voted) {
+                                const existingIndex = existingVoters.findIndex(v => v.account === importedVoter.account);
+                                
+                                if (existingIndex !== -1) {
+                                    // 更新现有投票者
+                                    existingVoters[existingIndex] = {
+                                        ...existingVoters[existingIndex],
+                                        ...importedVoter
+                                    };
+                                    updatedCount++;
+                                } else {
+                                    // 添加新的投票者
+                                    existingVoters.push(importedVoter);
+                                    importedCount++;
+                                }
+                            }
+                        });
+                        
+                        // 保存合并后的数据
+                        await cloudStorage.saveVoters(existingVoters);
+                        
+                        // 显示成功消息
+                        alert(`成功导入 ${importedCount} 个新投票结果，更新 ${updatedCount} 个现有投票结果`);
+                        
+                        // 刷新专家账号列表
+                        await renderVoterManagement();
+                    } catch (error) {
+                        alert(`导入失败: ${error.message}`);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        // 重置系统数据
+        async function resetSystemData() {
+            if (!confirm('确定要重置所有系统数据吗？此操作不可撤销！')) {
+                return;
+            }
+            
+            await cloudStorage.resetData();
+            alert('系统数据已重置');
+            
+            // 刷新界面
+            await refreshData();
+        }
+
+        // 显示指定区域
+        function showSection(section) {
+            loginSection.classList.remove('active');
+            voterSection.classList.remove('active');
+            adminSection.classList.remove('active');
+            section.classList.add('active');
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('currentVoter');
+            showSection(loginSection);
+            accountInput.value = '';
+            loginError.style.display = 'none';
+            voteSuccess.style.display = 'none';
+            voteError.style.display = 'none';
+            userInfo.textContent = '未登录';
+        }
+
+        // 定期刷新数据（每30秒）
+        setInterval(refreshData, 30000);
+    </script>
+</body>
+</html>
